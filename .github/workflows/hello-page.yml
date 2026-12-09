@@ -1,0 +1,40 @@
+name: Build, test and publish hello-page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "week5/hello-page/**"
+      - ".github/workflows/hello-page.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t hello-page:test week5/hello-page
+
+      - name: Test the image
+        run: |
+          docker run -d --name hello -p 8080:80 hello-page:test
+          sleep 3
+          curl --fail http://localhost:8080 | grep "Webmat DevOps Practice"
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Publish the image
+        run: |
+          IMAGE=ghcr.io/webmatdigitalservicesltd-del/hello-page
+          docker tag hello-page:test $IMAGE:latest
+          docker tag hello-page:test $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}
