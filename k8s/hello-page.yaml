@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-page
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello-page
+  template:
+    metadata:
+      labels:
+        app: hello-page
+    spec:
+      containers:
+        - name: hello-page
+          image: ghcr.io/webmatdigitalservicesltd-del/hello-page:latest
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-page
+spec:
+  selector:
+    app: hello-page
+  ports:
+    - port: 80
+      targetPort: 80
