@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-page-content
+  namespace: practice
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+      <head><title>Webmat DevOps Practice</title></head>
+      <body>
+        <h1>Updated without a new image</h1>
+        <p>This page lives in Kubernetes config, not in the image.</p>
+      </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-page
+  namespace: practice
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello-page
+  template:
+    metadata:
+      labels:
+        app: hello-page
+    spec:
+      containers:
+        - name: hello-page
+          image: ghcr.io/webmatdigitalservicesltd-del/hello-page:latest
+          ports:
+            - containerPort: 80
+          env:
+            - name: APP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hello-page-secret
+                  key: api-key
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: page
+          configMap:
+            name: hello-page-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-page
+  namespace: practice
+spec:
+  selector:
+    app: hello-page
+  ports:
+    - port: 80
+      targetPort: 80
